@@ -696,7 +696,8 @@ async function nnSwapRef(srcImg,S,tgtImg,T,say,strength=1,keepMouth=false){
     for(let i=0;i<n;i++)for(let q=0;q<3;q++){mA[q]+=A[i*4+q];mB[q]+=B[i*4+q]}
     for(let q=0;q<3;q++){mA[q]/=n;mB[q]/=n}
     const full=fg.getImageData(0,0,sz,sz),d=full.data;
-    for(let q=0;q<3;q++){let sh=(mB[q]-mA[q])*0.9;sh=sh<-32?-32:sh>32?32:sh;
+    const TK=(window.nnTone===undefined?0:window.nnTone);
+    for(let q=0;q<3;q++){let sh=(mB[q]-mA[q])*TK;sh=sh<-32?-32:sh>32?32:sh;
       for(let i=0;i<sz*sz;i++){const v=d[i*4+q]+sh;d[i*4+q]=v<0?0:v>255?255:v}}
     fg.putImageData(full,0,0)}catch(e){}
   const W=tgtImg.width,H=tgtImg.height,out=mk(W,H),g=out.getContext('2d');g.drawImage(tgtImg,0,0);
@@ -710,6 +711,14 @@ async function nnSwapRef(srcImg,S,tgtImg,T,say,strength=1,keepMouth=false){
   lg.globalCompositeOperation='destination-in';lg.drawImage(maskFull,0,0);lg.globalCompositeOperation='source-over';
   g.globalAlpha=Math.max(0,Math.min(1,strength));g.drawImage(L,0,0);g.globalAlpha=1;
   freeC(fk,L,mm,sm,maskFull);
+  try{ // quality gate: does the result actually carry the source person?
+    const eR=Float32Array.from(await nnEmbed(nnCrop(out,nnSim(nnKps(T),ARC_T),112),say));
+    let nS=0;for(let i=0;i<512;i++)nS+=emb[i]*emb[i];nS=Math.sqrt(nS)||1;
+    let dot=0,nR=0;for(let i=0;i<512;i++){dot+=eR[i]*(emb[i]/nS);nR+=eR[i]*eR[i]}
+    const sim=dot/(Math.sqrt(nR)||1);window.__lastSim=sim;
+    const gate=(window.nnGate===undefined?0.30:window.nnGate);
+    if(sim<gate){const er=new Error('WEAK');er.weak=sim;throw er}
+  }catch(e){if(e.weak!==undefined)throw e}
   return out;
 }
 async function nnSwap(...a){try{return await nnSwapRef(...a)}catch(e){try{localStorage.removeItem('nnGuard')}catch(_){}throw e}}
@@ -777,7 +786,8 @@ async function nnSwap0(srcImg,S,tgtImg,T,say,strength=1,keepMouth=false){
     for(let i=0;i<n;i++)for(let q=0;q<3;q++){mA[q]+=A[i*4+q];mB[q]+=B[i*4+q]}
     for(let q=0;q<3;q++){mA[q]/=n;mB[q]/=n}
     const full=fg.getImageData(0,0,sz,sz),d=full.data;
-    for(let q=0;q<3;q++){let sh=(mB[q]-mA[q])*0.9;sh=sh<-32?-32:sh>32?32:sh;
+    const TK=(window.nnTone===undefined?0:window.nnTone);
+    for(let q=0;q<3;q++){let sh=(mB[q]-mA[q])*TK;sh=sh<-32?-32:sh>32?32:sh;
       for(let i=0;i<sz*sz;i++){const v=d[i*4+q]+sh;d[i*4+q]=v<0?0:v>255?255:v}}
     fg.putImageData(full,0,0)}catch(e){}
   const W=tgtImg.width,H=tgtImg.height,out=mk(W,H),g=out.getContext('2d');g.drawImage(tgtImg,0,0);
@@ -975,7 +985,9 @@ $('#swGo').onclick=()=>{
         out=await nnSwap(imgB,S,out,tg[k],say,$('#nnStr').value/100,$('#nnMouth').checked);
         if(enh>0){try{out=await nnEnhance(out,tg[k],say,enh)}catch(e){say('المحسّن مشتغلش ('+(e.message||e)+')، هكمل من غيره')}}
       }if(window.__nnSimMin!==undefined&&window.__nnSimMin<(window.nnGate===undefined?0.12:window.nnGate)){window.__nnHeld=out;prog(null);say('⚠️ النتيجة طلعت مش طبيعية (التشابه مع وش المصدر '+Math.round(Math.max(0,window.__nnSimMin)*100)+'% بس) فمعرضتهاش عشان متتشوهش. جرّب صورة مصدر وشها واضح من قدّام وبدون مكياج عين تقيل أو نضارة.');return}
-      watermark(out);showResult(out);prog(null);say('تمّ ✅ ('+((performance.now()-t0)/1000).toFixed(1)+' ث)'+(kA<1?' — اشتغلت على '+CAP+' بكسل':'') )}catch(e){prog(null);say(window.__nnCancel?'اتلغى.':'تعذّر تشغيل النموذج في المتصفح ده: '+(e.message||e)+'. استخدم وضع المورف.')}})();
+      watermark(out);showResult(out);prog(null);say('تمّ ✅ ('+((performance.now()-t0)/1000).toFixed(1)+' ث)'+(kA<1?' — اشتغلت على '+CAP+' بكسل':'') )}catch(e){prog(null);
+        if(e&&e.weak!==undefined){say('الوش ده مش واضح كفاية — استخدم صورة قدّامية واضحة للوش اللي عايز تبدّله. (تشابه '+Math.round(Math.max(0,e.weak)*100)+'% بس)');return}
+        say(window.__nnCancel?'اتلغى.':'تعذّر تشغيل النموذج في المتصفح ده: '+(e.message||e)+'. استخدم وضع المورف.')}})();
     return;
   }
   if($('#swMode').value==='morph'){
