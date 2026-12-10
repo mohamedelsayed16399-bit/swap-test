@@ -610,7 +610,7 @@ async function nnLoad(say,kind='insw'){
   say('بجهّز نموذج التبديل...');
   let sw=null,gpu=false;
   try{ // WebGPU only if the device exposes shader-f16; any failure falls back to WASM
-    const ad=navigator.gpu&&await navigator.gpu.requestAdapter();
+    const ad=(!location.search.includes('nogpu'))&&navigator.gpu&&await navigator.gpu.requestAdapter();
     if(ad&&ad.features.has('shader-f16')){sw=await ort.InferenceSession.create(swB,{executionProviders:['webgpu'],graphOptimizationLevel:'disabled'});gpu=true}
   }catch(e){sw=null;gpu=false}
   if(!sw)sw=await ort.InferenceSession.create(swB,NN_SO);
@@ -1602,4 +1602,4 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').
 </div>
 <script src="./install.js" defer></script>
 </body>
-</html>
+                                             </html>
