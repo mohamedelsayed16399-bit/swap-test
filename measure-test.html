@@ -695,7 +695,7 @@ async function nnSwap0(srcImg,S,tgtImg,T,say,strength=1,keepMouth=false){
   const dS=nnDark(cs),dT=nnDark(ct);window.__dark={dS,dT};const autoOn=window.nnAuto===true;const aEyes=autoOn&&(dS.eye-dT.eye>(window.nnAE||.12)),aBrows=autoOn&&(dS.brow-dT.brow>(window.nnAB||.15));
   const o=await m.sw.run({target:kind==='ss'?nnTensorIN(ct):nnTensor(ct,0,255),source:new ort.Tensor('float32',lat,[1,512])});
   const od=o[m.sw.outputNames[0]].data,fk=mk(sz,sz),fg=fk.getContext('2d'),id=fg.createImageData(sz,sz);
-  for(let i=0;i<sz*sz;i++)for(let q=0;q<3;q++){const v=od[q*sz*sz+i]*dec;id.data[i*4+q]=v<0?0:v>255?255:v}
+  for(let i=0;i<sz*sz;i++)for(let q=0;q<3;q++){const v=od[q*sz*sz+i]*(typeof dec==='number'?dec:255);id.data[i*4+q]=v<0?0:v>255?255:v}
   for(let i=0;i<sz*sz;i++)id.data[i*4+3]=255;fg.putImageData(id,0,0);
   // colour match: pull the swapped face toward the target's lighting/skin tone (fixes grey/washed patches)
   try{const x0=Math.round(sz*.22),y0=Math.round(sz*.3),ww=Math.round(sz*.56),hh=Math.round(sz*.52);
@@ -1609,7 +1609,7 @@ window.__raw2=async(kind)=>{
   const o1=await run(latS),o2=await run(latT),o3=await run(latE);
   const dec=255;
   const canvas=(od)=>{const fk=mk(sz,sz),fg=fk.getContext('2d',{willReadFrequently:true}),id=fg.createImageData(sz,sz);
-    for(let i=0;i<sz*sz;i++)for(let q=0;q<3;q++){const v=od[q*sz*sz+i]*dec;id.data[i*4+q]=v<0?0:v>255?255:v}
+    for(let i=0;i<sz*sz;i++)for(let q=0;q<3;q++){const v=od[q*sz*sz+i]*(typeof dec==='number'?dec:255);id.data[i*4+q]=v<0?0:v>255?255:v}
     for(let i=0;i<sz*sz;i++)id.data[i*4+3]=255;fg.putImageData(id,0,0);return fk};
   const f1=canvas(o1),f2=canvas(o2);
   const d1=f1.getContext('2d').getImageData(0,0,sz,sz).data,d2=f2.getContext('2d').getImageData(0,0,sz,sz).data;
@@ -1672,7 +1672,7 @@ window.__raw=async(kind,variant)=>{
   const o=await m.sw.run({target:tin,source:new ort.Tensor('float32',lat,[1,512])});
   const on=m.sw.outputNames[0],od=o[on].data;
   const fk=mk(sz,sz),fg=fk.getContext('2d',{willReadFrequently:true}),id=fg.createImageData(sz,sz);
-  for(let i=0;i<sz*sz;i++)for(let q=0;q<3;q++){const v=od[q*sz*sz+i]*dec;id.data[i*4+q]=v<0?0:v>255?255:v}
+  for(let i=0;i<sz*sz;i++)for(let q=0;q<3;q++){const v=od[q*sz*sz+i]*(typeof dec==='number'?dec:255);id.data[i*4+q]=v<0?0:v>255?255:v}
   for(let i=0;i<sz*sz;i++)id.data[i*4+3]=255;fg.putImageData(id,0,0);
   const sc=sz/112;
   const embA=async(c)=>{const e=await nnEmbed(c,()=>{});return Float32Array.from(e)};
@@ -1725,4 +1725,4 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').
 </div>
 <script src="./install.js" defer></script>
 </body>
-</html>
+    </html>
